@@ -1,0 +1,44 @@
+services:
+  backend:
+    build: ./backend
+    container_name: dev-gpt-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-}
+      - USE_MOCKS=${USE_MOCKS:-true}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - REPOS_DIR=/data/repos
+      # Confluence
+      - CONFLUENCE_BASE_URL=${CONFLUENCE_BASE_URL:-}
+      - CONFLUENCE_EMAIL=${CONFLUENCE_EMAIL:-}
+      - CONFLUENCE_API_TOKEN=${CONFLUENCE_API_TOKEN:-}
+      # Splunk
+      - SPLUNK_BASE_URL=${SPLUNK_BASE_URL:-}
+      - SPLUNK_TOKEN=${SPLUNK_TOKEN:-}
+      - SPLUNK_DEFAULT_INDEX=${SPLUNK_DEFAULT_INDEX:-main}
+      # Dynatrace
+      - DYNATRACE_BASE_URL=${DYNATRACE_BASE_URL:-}
+      - DYNATRACE_API_TOKEN=${DYNATRACE_API_TOKEN:-}
+    volumes:
+      - repos:/data/repos
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build: ./frontend
+    container_name: dev-gpt-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE:-http://localhost:8000}
+    depends_on:
+      - backend
+
+volumes:
+  repos:
